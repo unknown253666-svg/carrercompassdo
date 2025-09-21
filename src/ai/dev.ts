@@ -1,1 +1,5 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/missing-skills-identification.ts';
+import '@/ai/flows/resume-scoring-with-llm.ts';
