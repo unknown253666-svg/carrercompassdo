@@ -6,26 +6,36 @@ import { ResumeAnalysisForm } from "@/components/ResumeAnalysisForm";
 import { AnalysisDashboard } from "@/components/AnalysisDashboard";
 import { useToast } from "@/hooks/use-toast";
 import type { AnalysisResult } from "@/app/actions";
-import { analyzeResumes } from "@/app/actions";
+import { analyzeResumes, getTextFromDoc } from "@/app/actions";
+
+const fileToDataUrl = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+};
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState("Analyzing resumes... this may take a moment.");
   const [analysisResults, setAnalysisResults] = useState<AnalysisResult[] | null>(null);
   const { toast } = useToast();
 
-  const handleAnalyze = async (jobDescription: string, resumes: { name: string; text: string }[]) => {
-    if (!jobDescription.trim()) {
+  const handleAnalyze = async (jobDescriptionFile: File, resumeFiles: File[]) => {
+    if (!jobDescriptionFile) {
       toast({
         title: "Job Description Missing",
-        description: "Please provide a job description.",
+        description: "Please upload a job description file.",
         variant: "destructive",
       });
       return;
     }
-    if (resumes.some(r => !r.text.trim())) {
+    if (resumeFiles.length === 0) {
       toast({
-        title: "Resume Content Missing",
-        description: "Please ensure all resumes have content.",
+        title: "Resumes Missing",
+        description: "Please upload at least one resume file.",
         variant: "destructive",
       });
       return;
@@ -35,12 +45,31 @@ export default function Home() {
     setAnalysisResults(null);
 
     try {
-      const results = await analyzeResumes(jobDescription, resumes);
+      setLoadingMessage("Converting documents to text...");
+      const jdDataUrl = await fileToDataUrl(jobDescriptionFile);
+      const resumeDataUrls = await Promise.all(resumeFiles.map(fileToDataUrl));
+
+      const jobDescriptionText = await getTextFromDoc(jdDataUrl);
+      
+      const resumeTexts = await Promise.all(
+        resumeDataUrls.map((url, index) => {
+            setLoadingMessage(`Reading resume ${index + 1} of ${resumeDataUrls.length}...`);
+            return getTextFromDoc(url);
+        })
+      );
+
+      const resumes = resumeFiles.map((file, index) => ({
+        name: file.name || `Resume ${index + 1}`,
+        text: resumeTexts[index],
+      }));
+
+      setLoadingMessage("Analyzing resumes... this may take a moment.");
+      const results = await analyzeResumes(jobDescriptionText, resumes);
       setAnalysisResults(results);
     } catch (error) {
       toast({
         title: "Analysis Failed",
-        description: "An error occurred during analysis. Please try again.",
+        description: error instanceof Error ? error.message : "An error occurred during analysis. Please try again.",
         variant: "destructive",
       });
       console.error(error);
@@ -59,14 +88,14 @@ export default function Home() {
               Optimize Your Resume with AI
             </h1>
             <p className="mt-3 max-w-2xl mx-auto text-lg text-muted-foreground sm:mt-4">
-              Paste your resume and a job description to get instant feedback, a fit score, and identify missing skills.
+              Upload your resume and a job description to get instant feedback, a fit score, and identify missing skills.
             </p>
           </div>
           <ResumeAnalysisForm onAnalyze={handleAnalyze} isLoading={isLoading} />
           {isLoading && (
             <div className="flex justify-center items-center flex-col text-center p-8">
                 <div className="w-16 h-16 border-4 border-dashed rounded-full animate-spin border-primary"></div>
-                <p className="mt-4 text-muted-foreground">Analyzing resumes... this may take a moment.</p>
+                <p className="mt-4 text-muted-foreground">{loadingMessage}</p>
             </div>
           )}
           {analysisResults && <AnalysisDashboard results={analysisResults} />}

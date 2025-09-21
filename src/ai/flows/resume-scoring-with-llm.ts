@@ -1,6 +1,6 @@
-// A Genkit Flow for analyzing a resume against a job description using LLM reasoning.
-
 'use server';
+
+// A Genkit Flow for analyzing a resume against a job description using LLM reasoning.
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
@@ -9,7 +9,7 @@ const ResumeScoringInputSchema = z.object({
   resumeText: z.string().describe('The text content of the resume.'),
   jobDescriptionText: z.string().describe('The text content of the job description.'),
 });
-export type ResumeScoringInput = z.infer<typeof ResumeScoringInputSchema>;
+type ResumeScoringInput = z.infer<typeof ResumeScoringInputSchema>;
 
 const ResumeScoringOutputSchema = z.object({
   hardMatchScore: z.number().describe('A score based on keyword matching between the resume and job description.'),

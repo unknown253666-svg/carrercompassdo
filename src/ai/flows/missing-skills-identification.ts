@@ -4,8 +4,6 @@
  * @fileOverview Identifies skills missing from a resume that are present in a job description.
  *
  * - identifyMissingSkills - A function that identifies the missing skills.
- * - IdentifyMissingSkillsInput - The input type for the identifyMissingSkills function.
- * - IdentifyMissingSkillsOutput - The return type for the identifyMissingSkills function.
  */
 
 import {ai} from '@/ai/genkit';
@@ -15,7 +13,7 @@ const IdentifyMissingSkillsInputSchema = z.object({
   resumeText: z.string().describe('The text content of the resume.'),
   jobDescriptionText: z.string().describe('The text content of the job description.'),
 });
-export type IdentifyMissingSkillsInput = z.infer<typeof IdentifyMissingSkillsInputSchema>;
+type IdentifyMissingSkillsInput = z.infer<typeof IdentifyMissingSkillsInputSchema>;
 
 const IdentifyMissingSkillsOutputSchema = z.object({
   missingSkills: z.array(z.string()).describe('An array of skills missing from the resume but present in the job description.'),
