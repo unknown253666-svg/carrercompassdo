@@ -7,6 +7,8 @@ import { AnalysisDashboard } from "@/components/AnalysisDashboard";
 import { useToast } from "@/hooks/use-toast";
 import type { AnalysisResult } from "@/app/actions";
 import { analyzeResumes, getTextFromDoc } from "@/app/actions";
+import { useAuth } from "./auth/auth-provider";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const fileToDataUrl = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -22,6 +24,7 @@ export default function Home() {
   const [loadingMessage, setLoadingMessage] = useState("Analyzing resumes... this may take a moment.");
   const [analysisResults, setAnalysisResults] = useState<AnalysisResult[] | null>(null);
   const { toast } = useToast();
+  const { user, loading: authLoading } = useAuth();
 
   const handleAnalyze = async (jobDescriptionFile: File, resumeFiles: File[]) => {
     if (!jobDescriptionFile) {
@@ -77,6 +80,30 @@ export default function Home() {
       setIsLoading(false);
     }
   };
+  
+  if (authLoading || !user) {
+    return (
+       <div className="flex min-h-screen w-full flex-col bg-background">
+        <Header />
+        <main className="flex-1 px-4 py-8 md:px-6 lg:px-8">
+            <div className="mx-auto max-w-7xl space-y-8">
+                <div className="text-center">
+                    <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl font-headline">
+                    Optimize Your Resume with AI
+                    </h1>
+                    <p className="mt-3 max-w-2xl mx-auto text-lg text-muted-foreground sm:mt-4">
+                    Sign in to get instant feedback, a fit score, and identify missing skills.
+                    </p>
+                </div>
+                 <div className="flex justify-center items-center flex-col text-center p-8">
+                    <div className="w-16 h-16 border-4 border-dashed rounded-full animate-spin border-primary"></div>
+                    <p className="mt-4 text-muted-foreground">Loading authentication...</p>
+                </div>
+            </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
